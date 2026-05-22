@@ -426,3 +426,5 @@ GameLeaderboard.Api/appsettings.Production.json
 *.db-shm
 *.db-wal
 *.sqlite
+
+*.lscache

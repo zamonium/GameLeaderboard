@@ -1,3 +1,4 @@
+using GameLeaderboard.Domain;
 using GameLeaderboard.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,4 +13,10 @@ public class GameLeaderboardContext : DbContext
 
     public DbSet<User> Users => Set<User>();
     public DbSet<Score> Scores => Set<Score>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameLeaderboardContext).Assembly);
+    }
 }
