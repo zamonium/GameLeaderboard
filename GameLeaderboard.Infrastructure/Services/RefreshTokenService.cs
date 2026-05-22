@@ -119,7 +119,7 @@ public class RefreshTokenService : IRefreshTokenService
         };
 
         dbContext.RefreshTokens.Add(refreshToken);
-        await dbContext.SaveChangesAsync();
+        await dbContext.SaveChangesAsync(ct);
 
         return RefreshTokenResult.Ok(plainText, expiresAt, familyId);
     }

@@ -44,7 +44,7 @@ public class AuthService : IAuthService
         var user = new User
         {
             Email = request.Email,
-            Username = request.Username,
+            Username = request.Username
         };
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 

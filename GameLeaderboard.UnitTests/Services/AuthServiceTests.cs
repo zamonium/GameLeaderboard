@@ -23,7 +23,7 @@ public class AuthServiceTests
     public async Task RegisterAsync_should_fail_when_email_already_exist()
     {
         await using var db = TestDbContextFactory.Create();
-        db.Users.Add(new User {Email = "test@example.com", Username = "test"});
+        db.Users.Add(new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"});
         await db.SaveChangesAsync();
 
         var hasher = new Mock<IPasswordHasher<User>>();
