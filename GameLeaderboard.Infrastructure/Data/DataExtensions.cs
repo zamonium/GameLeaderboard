@@ -26,13 +26,18 @@ public static class DataExtensions
         Action<DbContextOptionsBuilder>? dbContextOptions = null)
     {
         var jwtSection = config.GetSection("Jwt");
-
         services.Configure<JwtSettings>(jwtSection);
+        var refreshTokenSection = config.GetSection("RefreshToken");
+        services.Configure<RefreshTokenSettings>(refreshTokenSection);
+
         if (dbContextOptions is not null)
             services.AddDbContext<GameLeaderboardContext>(dbContextOptions);
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<ILeaderboardService, LeaderboardService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddSingleton(TimeProvider.System);
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {

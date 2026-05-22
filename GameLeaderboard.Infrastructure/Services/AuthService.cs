@@ -16,7 +16,7 @@ namespace GameLeaderboard.Infrastructure.Services;
 public class AuthService : IAuthService
 {
     private readonly GameLeaderboardContext dbContext;
-    private readonly IOptions<JwtSettings> jwtOptions;
+    private readonly JwtSettings jwtOptions;
     private readonly IPasswordHasher<User> passwordHasher;
     private readonly ILogger<AuthService> logger;
 
@@ -26,7 +26,7 @@ public class AuthService : IAuthService
         ILogger<AuthService> logger)
     {
         this.dbContext = dbContext;
-        this.jwtOptions = jwtOptions;
+        this.jwtOptions = jwtOptions.Value;
         this.passwordHasher = passwordHasher;
         this.logger = logger;
     }
@@ -88,13 +88,13 @@ public class AuthService : IAuthService
         };
 
         var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(jwtOptions.Value.Secret));
-        int expirationHours = jwtOptions.Value.ExpiryHours;
+            Encoding.UTF8.GetBytes(jwtOptions.Secret));
+        int expirationMinutes = jwtOptions.AccessTokenMinutes;
 
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(
-            expires: DateTime.UtcNow.AddHours(expirationHours),
+            expires: DateTime.UtcNow.AddMinutes(expirationMinutes),
             claims: claims,
             signingCredentials: creds
         );

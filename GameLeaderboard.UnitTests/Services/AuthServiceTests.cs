@@ -16,7 +16,7 @@ public class AuthServiceTests
         Options.Create(new JwtSettings
         {
             Secret = "test_long_enough_secret_for_hs256_!!!!!!!",
-            ExpiryHours = 1
+            AccessTokenMinutes = 1
         });
     
     [Fact]
