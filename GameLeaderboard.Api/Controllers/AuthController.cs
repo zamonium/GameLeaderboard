@@ -24,7 +24,7 @@ public class AuthController : ControllerBase
             return Conflict(result.Error);
         }
         
-        return Created();
+        return Created(string.Empty, result.Response);
     }
 
     [HttpPost("login")]
@@ -36,6 +36,18 @@ public class AuthController : ControllerBase
             return Unauthorized(result.Error);
         }
 
-        return Ok(new LoginResponse(result.Token!));
+        return Ok(result.Response);
+    }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshRequest request, CancellationToken ct)
+    {
+        var result = await authService.RefreshAsync(request, ct);
+        if (!result.Success)
+        {
+            return Unauthorized(result.Error);
+        }
+
+        return Ok(result.Response);
     }
 }

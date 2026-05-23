@@ -1,5 +1,4 @@
 using FluentAssertions;
-using FluentValidation;
 using GameLeaderboard.Domain.Entities;
 using GameLeaderboard.Infrastructure.Data;
 using GameLeaderboard.Infrastructure.Services;
