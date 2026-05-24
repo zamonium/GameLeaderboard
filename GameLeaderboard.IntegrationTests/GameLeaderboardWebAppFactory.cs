@@ -23,7 +23,10 @@ public class GameLeaderboardWebAppFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:Secret"] = "test_long_enough_secret_for_hs256_!!!!!!!",
-                ["Jwt:ExpiryHours"] = "1"
+                ["Jwt:Issuer"] = "GameLeaderboard.Tests",
+                ["Jwt:Audience"] = "GameLeaderboard.Tests",
+                ["Jwt:AccessTokenMinutes"] = "1",
+                ["RefreshToken:ExpiryDays"] = "7"
             });
         });
 
