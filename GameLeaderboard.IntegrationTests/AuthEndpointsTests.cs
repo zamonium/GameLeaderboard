@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FluentAssertions;
 using GameLeaderboard.Infrastructure.DTOs.Auth;
 
@@ -99,5 +101,66 @@ public class AuthEndpointsTests : IntegrationTestBase
         var result = await Client.PostAsJsonAsync("api/Auth/refresh",
             new RefreshRequest("fake-token"));
         result.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Logout_should_revoke_refresh_token()
+    {
+        var register = await Client.PostAsJsonAsync("api/Auth/register",
+            new RegisterRequest("test", "test@example.com", "Password1"));
+        register.StatusCode.Should().Be(HttpStatusCode.Created);
+        
+        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+        
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", registerResponse!.AccessToken);
+
+        var logout = await Client.PostAsJsonAsync("api/Auth/logout",
+            new RefreshRequest(registerResponse!.RefreshToken));
+        logout.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var refreshAttempt = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(registerResponse.RefreshToken));
+        refreshAttempt.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Logout_without_authentication_should_return_401()
+    {
+        Client.DefaultRequestHeaders.Authorization = null;
+
+        var logout = await Client.PostAsJsonAsync("api/Auth/logout",
+            new RefreshRequest("fake-token"));
+        logout.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task LogoutAll_should_revoke_all_user_refresh_tokens()
+    {
+        var register = await Client.PostAsJsonAsync("api/Auth/register",
+            new RegisterRequest("test", "test@example.com", "Password1"));
+        register.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+
+
+        var login = await Client.PostAsJsonAsync("api/Auth/login",
+            new LoginRequest("test@example.com", "Password1"));
+        
+        var loginResponse = await login.Content.ReadFromJsonAsync<AuthResponse>();
+
+        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", registerResponse!.AccessToken);
+
+        var logoutAll = await Client.PostAsync("api/Auth/logout-all", null);
+        logoutAll.StatusCode.Should().Be(HttpStatusCode.OK);
+        var logoutAllResponse = await logoutAll.Content.ReadFromJsonAsync<JsonElement>();
+        logoutAllResponse.GetProperty("revokedCount").GetInt32().Should().Be(2);
+
+        var firstRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(registerResponse.RefreshToken));
+        firstRefresh.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var secondRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(loginResponse!.RefreshToken));
+        secondRefresh.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

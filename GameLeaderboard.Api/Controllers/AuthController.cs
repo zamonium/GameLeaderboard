@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using GameLeaderboard.Infrastructure.DTOs.Auth;
 using GameLeaderboard.Infrastructure.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GameLeaderboard.Api.Controllers;
@@ -9,10 +11,12 @@ namespace GameLeaderboard.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService authService;
+    private readonly IRefreshTokenService refreshTokenService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, IRefreshTokenService refreshTokenService)
     {
         this.authService = authService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     [HttpPost("register")]
@@ -49,5 +53,44 @@ public class AuthController : ControllerBase
         }
 
         return Ok(result.Response);
+    }
+
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout([FromBody] RefreshRequest request, CancellationToken ct)
+    {
+        var userId = TryGetCurrentUserId();
+        if(userId is null)
+        {
+            return Unauthorized("User identity could not be resolved");
+        }
+
+        await refreshTokenService.RevokeIfOwnedByUserAsync(request.RefreshToken, userId.Value, ct);
+
+        return NoContent();
+    }
+
+    [HttpPost("logout-all")]
+    [Authorize]
+    public async Task<IActionResult> LogoutAll(CancellationToken ct)
+    {
+        var userId = TryGetCurrentUserId();
+        if(userId is null)
+        {
+            return Unauthorized("User identity could not be resolved");
+        }
+
+        var count = await refreshTokenService.RevokeAllForUserAsync(userId.Value, ct);
+        return Ok(new {revokedCount = count});
+    }
+    
+    private int? TryGetCurrentUserId()
+    {
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if(claim == null || !int.TryParse(claim.Value, out var id))
+        {
+            return null;
+        }
+        return id;
     }
 }
