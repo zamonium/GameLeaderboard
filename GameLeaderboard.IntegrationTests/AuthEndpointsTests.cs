@@ -142,7 +142,6 @@ public class AuthEndpointsTests : IntegrationTestBase
 
         var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
 
-
         var login = await Client.PostAsJsonAsync("api/Auth/login",
             new LoginRequest("test@example.com", "Password1"));
         
@@ -162,5 +161,27 @@ public class AuthEndpointsTests : IntegrationTestBase
         var secondRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
             new RefreshRequest(loginResponse!.RefreshToken));
         secondRefresh.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Reuse_detection_should_revoke_whole_token_family()
+    {
+        var register = await Client.PostAsJsonAsync("api/Auth/register",
+            new RegisterRequest("test", "test@example.com", "Password1"));
+        register.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+
+        var firstRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(registerResponse!.RefreshToken));
+        var firstRefreshResponse = await firstRefresh.Content.ReadFromJsonAsync<AuthResponse>();
+
+        var attackAttempt = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(registerResponse!.RefreshToken));
+        attackAttempt.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var legitimateAttempt = await Client.PostAsJsonAsync("api/Auth/refresh",
+            new RefreshRequest(firstRefreshResponse!.RefreshToken));
+        legitimateAttempt.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }

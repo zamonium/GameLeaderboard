@@ -3,6 +3,7 @@ using GameLeaderboard.Domain.Entities;
 using GameLeaderboard.Infrastructure.Data;
 using GameLeaderboard.Infrastructure.Services;
 using GameLeaderboard.Infrastructure.Settings;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -134,6 +135,34 @@ public class RefreshTokenServiceTests
 
         result.Success.Should().BeFalse();
         result.Error.Should().Be("Invalid refresh token");
+    }
+
+    [Fact]
+    public async Task RotateAsync_should_revoke_whole_famili_when_revoked_token_is_reused()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var user = await SeedUserAsync(db);
+        var time = TimeAt(new DateTime(2026, 1, 1, 12, 0, 0));
+        var service = new RefreshTokenService(
+            db, Settings(), time, NullLogger<RefreshTokenService>.Instance);
+
+        var firstIssue = await service.IssueAsync(user.Id, CancellationToken.None);
+        time.Advance(TimeSpan.FromMinutes(1));
+        var firstRefresh = await service.RotateAsync(firstIssue.Token!, CancellationToken.None);
+        time.Advance(TimeSpan.FromMinutes(1));
+        var secondRefresh = await service.RotateAsync(firstRefresh.Token!, CancellationToken.None);
+
+        var attackResult = await service.RotateAsync(firstRefresh.Token!, CancellationToken.None);
+
+        attackResult.Success.Should().BeFalse();
+        attackResult.Error.Should().Be("Invalid refresh token");
+
+        var allTokensFamily = db.RefreshTokens
+            .AsNoTracking()
+            .Where(rt => rt.FamilyId == firstIssue.FamilyId)
+            .ToList();
+        allTokensFamily.Should().HaveCount(3);
+        allTokensFamily.Should().OnlyContain(rt => rt.RevokedAt != null);
     }
 
     [Fact]

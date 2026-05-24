@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using GameLeaderboard.Domain;
-using GameLeaderboard.Domain.Entities;
 using GameLeaderboard.Infrastructure.Data;
 using GameLeaderboard.Infrastructure.DTOs.Auth;
 using GameLeaderboard.Infrastructure.Settings;
@@ -49,14 +48,24 @@ public class RefreshTokenService : IRefreshTokenService
             return RefreshTokenResult.Fail("Invalid refresh token");
         }
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
         if(existing.RevokedAt is not null)
         {
-            logger.LogWarning("Refresh attempt with already revoked token (UserId={UserId}, FamilyId={FamilyId})",
+            logger.LogWarning(
+                "Reuse detected for refresh token (UserId={UserId}, FamilyId={FamilyId}) " +
+                "Revoking entire token family",
                 existing.UserId, existing.FamilyId);
+
+            await dbContext.RefreshTokens
+                .Where(rt => rt.FamilyId == existing.FamilyId && rt.RevokedAt == null)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(rt => rt.RevokedAt, now),
+                    ct
+                );
+
             return RefreshTokenResult.Fail("Invalid refresh token");
         }
-
-        var now = timeProvider.GetUtcNow().UtcDateTime;
 
         if(existing.ExpiresAt <= now)
         {
