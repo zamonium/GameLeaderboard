@@ -1,27 +1,44 @@
-POST http://localhost:5149/api/auth/login
+@baseUrl = http://localhost:5149
+@accessToken = REPLACE_ME
+@refreshToken = REPLACE_ME
+
+### Register (auto-logs in, returns the token pair)
+POST {{baseUrl}}/api/Auth/register
 Content-Type: application/json
 
 {
-    "email": "test@test.com",
-    "password": "testPwd"
+    "username": "demouser",
+    "email": "demo@example.com",
+    "password": "Demo1234"
 }
 
 ###
 
-POST http://localhost:5149/api/auth/register
+### Login (returns the token pair)
+POST {{baseUrl}}/api/Auth/login
 Content-Type: application/json
 
 {
-    "email": "test@test.com",
-    "username": "test",
-    "password": "testPwd"
+    "email": "demo@example.com",
+    "password": "Demo1234"
 }
 
 ###
 
-POST http://localhost:5149/api/leaderboard/submit
+### Refresh the token pair (rotates the refresh token)
+POST {{baseUrl}}/api/Auth/refresh
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJ0ZXN0QHRlc3QuY29tIiwiZXhwIjoxNzc3MTI3NTA0fQ.kOrNm3LIOIfzHlAm-mrtqJLt5BQPXRTfJIfXv-xFWSs
+
+{
+    "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+### Submit a score (requires the access token)
+POST {{baseUrl}}/api/Leaderboard/submit
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
 
 {
     "amount": 30,
@@ -30,4 +47,22 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hc
 
 ###
 
-GET http://localhost:5149/api/leaderboard/score/2
+### Get scores for a user
+GET {{baseUrl}}/api/Leaderboard/score/2
+
+###
+
+### Logout (revokes one refresh token)
+POST {{baseUrl}}/api/Auth/logout
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+    "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+### Logout from all devices (revokes every refresh token for the user)
+POST {{baseUrl}}/api/Auth/logout-all
+Authorization: Bearer {{accessToken}}

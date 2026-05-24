@@ -23,7 +23,9 @@ public class LeaderboardServiceTests
     public async Task GetScoreAsync_should_return_score_when_present()
     {
         await using var db = TestDbContextFactory.Create();
-        var score = new Score{Amount = 100, CreatedAt = DateTime.UtcNow};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
+        db.Users.Add(user);
+        var score = new Score{Amount = 100, CreatedAt = DateTime.UtcNow, User = user};
         db.Scores.Add(score);
         await db.SaveChangesAsync();
 
@@ -39,13 +41,17 @@ public class LeaderboardServiceTests
     public async Task SubmitScore_should_persist_a_new_score()
     {
         await using var db = TestDbContextFactory.Create();
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
         var request = new SubmitScoreRequest(Amount: 100, CreatedAt: DateTime.UtcNow);
-        var result = await service.SubmitScore(userId: 1, request, CancellationToken.None);
+        var result = await service.SubmitScore(userId: user.Id, request, CancellationToken.None);
 
         result.Score.Should().NotBeNull();
-        db.Scores.Should().ContainSingle(s => s.Amount == 100 && s.UserId == 1);
+        db.Scores.Should().ContainSingle(s => s.Amount == 100 && s.UserId == user.Id);
     }
 
     [Theory]
@@ -78,7 +84,7 @@ public class LeaderboardServiceTests
     public async Task GetAllScoresAsync_should_return_paged_score_sorted_by_amount_desc_by_default()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
         db.Users.Add(user);
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user},    
@@ -100,7 +106,7 @@ public class LeaderboardServiceTests
     public async Task GetAllScoresAsync_should_return_paged_score_sorted_by_created_at_desc()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
         db.Users.Add(user);
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = new DateTime(2026, 1, 1, 12, 0, 0), User = user},    
@@ -123,7 +129,7 @@ public class LeaderboardServiceTests
     public async Task GetAllScoresAsync_should_return_paged_score_when_pagination_parameter_specified()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
         db.Users.Add(user);
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user},
@@ -147,7 +153,7 @@ public class LeaderboardServiceTests
     public async Task GetUserScoresAsync_should_return_user_score()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
         db.Users.Add(user);
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user},
@@ -168,9 +174,9 @@ public class LeaderboardServiceTests
     public async Task GetUserScoresAsync_should_return_only_user_score()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
         db.Users.Add(user);
-        var user2 = new User {Email = "test2@example.com", Username = "test2"};
+        var user2 = new User {Email = "test2@example.com", Username = "test2", PasswordHash = "test-hash"};
         db.Users.Add(user2);
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user},
@@ -192,8 +198,8 @@ public class LeaderboardServiceTests
     public async Task GetUserScoresAsync_should_return_empty_list_when_user_has_no_score()
     {
         await using var db = TestDbContextFactory.Create();
-        var user = new User {Email = "test@example.com", Username = "test"};
-        var user2 = new User {Email = "test2@example.com", Username = "test2"};
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
+        var user2 = new User {Email = "test2@example.com", Username = "test2", PasswordHash = "test-hash"};
         db.Scores.AddRange(
             new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user},
             new Score {Amount = 20, CreatedAt = DateTime.UtcNow, User = user}

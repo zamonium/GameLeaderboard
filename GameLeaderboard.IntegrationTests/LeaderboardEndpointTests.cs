@@ -66,7 +66,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
             new LoginRequest(email, password));
         login.EnsureSuccessStatusCode();
 
-        var body = await login.Content.ReadFromJsonAsync<LoginResponse>();
-        return body!.Token;
+        var body = await login.Content.ReadFromJsonAsync<AuthResponse>();
+        return body!.AccessToken;
     }
 }

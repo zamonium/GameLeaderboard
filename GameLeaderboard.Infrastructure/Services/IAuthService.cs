@@ -4,6 +4,7 @@ namespace GameLeaderboard.Infrastructure.Services;
 
 public interface IAuthService
 {
-    Task<RegisterResult> RegisterAsync(RegisterRequest request, CancellationToken ct);
-    Task<LoginResult> LoginAsync(LoginRequest request, CancellationToken ct);
+    Task<AuthResult> RegisterAsync(RegisterRequest request, CancellationToken ct);
+    Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken ct);
+    Task<AuthResult> RefreshAsync(RefreshRequest request, CancellationToken ct);
 }

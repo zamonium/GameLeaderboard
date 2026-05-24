@@ -57,6 +57,8 @@ try
 
     builder.Services.AddOpenApiDocument(options =>
     {
+        options.Title = "GameLeaderboard API";
+
         options.AddSecurity("Bearer", new NSwag.OpenApiSecurityScheme
         {
             Type         = NSwag.OpenApiSecuritySchemeType.Http,

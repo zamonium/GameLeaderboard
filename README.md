@@ -20,6 +20,27 @@ A small but real ASP.NET Core API where users can register, log in, submit score
 - **Moq** — used by unit tests for mocking dependencies.
 - **Microsoft.AspNetCore.Mvc.Testing** — used by integration tests for in-memory hosting (`WebApplicationFactory<Program>`).
 
+## Authentication
+
+The API uses a short-lived access token plus a long-lived refresh token.
+
+- **Access token** — JWT, 15 minutes, sent as `Authorization: Bearer ...` on every authenticated request.
+- **Refresh token** — random string, 7 days, swapped for a new pair via `/api/Auth/refresh`. Stored as a SHA256 hash, not in plaintext.
+
+The token-issuing endpoints (`register`, `login`, `refresh`) return:
+
+```json
+{
+  "accessToken": "eyJhbGc...",
+  "refreshToken": "RWxQa2x...",
+  "expiresIn": 900
+}
+```
+
+`expiresIn` is the access-token lifetime in seconds.
+
+If a revoked refresh token is reused, the whole token family for that login is revoked — the user has to log in again. See `GameLeaderboard.Api/GameLeaderboard.Api.http` for an example of the full flow.
+
 ## Project layout
 
 ```
@@ -80,22 +101,32 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
        }
      },
      "Jwt": {
-       "Secret": "<at least 32 characters of random text>",
-       "ExpiryHours": 24
+       "Issuer": "GameLeaderboard",
+       "Audience": "GameLeaderboard",
+       "AccessTokenMinutes": 15
      },
-     "ConnectionStrings": {
-       "GameLeaderboard": "Server=(localdb)\\mssqllocaldb;Database=GameLeaderboard;Trusted_Connection=True;TrustServerCertificate=True;"
+     "RefreshToken": {
+       "ExpiryDays": 7
      }
    }
    ```
 
-2. Apply migrations (the API also does this on startup, but you can do it manually):
+2. Put the JWT secret and connection string in User Secrets — don't commit them to `appsettings.*.json`. Example values:
+
+   ```json
+   {
+     "Jwt:Secret": "<at least 32 characters of random text>",
+     "ConnectionStrings:GameLeaderboard": "Server=(localdb)\\mssqllocaldb;Database=GameLeaderboard;Trusted_Connection=True;TrustServerCertificate=True;"
+   }
+   ```
+
+3. Apply migrations (the API also does this on startup, but you can do it manually):
 
    ```bash
    dotnet ef database update --project GameLeaderboard.Infrastructure --startup-project GameLeaderboard.Api
    ```
 
-3. Make sure the active `launchSettings.json` profile has `"ASPNETCORE_ENVIRONMENT": "Development"`, then run:
+4. Make sure the active `launchSettings.json` profile has `"ASPNETCORE_ENVIRONMENT": "Development"`, then run:
 
    ```bash
    dotnet run --project GameLeaderboard.Api
@@ -105,7 +136,7 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
 
 ### Production
 
-1. Provide a real `appsettings.Production.json` (or use environment variables / a secret manager) with:
+1. Provide an `appsettings.Production.json` with the non-secret config:
 
    ```json
    {
@@ -119,23 +150,27 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
        }
      },
      "Jwt": {
-       "Secret": "<long, random, kept secret>",
-       "ExpiryHours": 1
+       "Issuer": "GameLeaderboard",
+       "Audience": "GameLeaderboard",
+       "AccessTokenMinutes": 15
      },
-     "ConnectionStrings": {
-       "GameLeaderboard": "<your production SQL Server connection string>"
+     "RefreshToken": {
+       "ExpiryDays": 7
      }
    }
    ```
 
-2. Set `"ASPNETCORE_ENVIRONMENT": "Production"` in the `launchSettings.json` profile you're running (or set the env var another way), then run:
+2. Provide the JWT secret and connection string through environment variables — never check them into the repo:
+
+   ```bash
+   Jwt__Secret=<long, random, kept secret>
+   ConnectionStrings__GameLeaderboard=<your production SQL Server connection string>
+   ```
+
+3. Set `"ASPNETCORE_ENVIRONMENT": "Production"` in the `launchSettings.json` profile you're running (or set the env var another way), then run:
 
    ```bash
    dotnet run --project GameLeaderboard.Api
    ```
 
    Migrations are applied automatically on startup (`MigrateDb()` in `Program.cs`).
-
-## Notes
-
-This is a work-in-progress portfolio project, not a polished production app. Things still on the list: more endpoints, refresh tokens, role-based authorization, CI pipeline, containerization, and more thorough test coverage.
