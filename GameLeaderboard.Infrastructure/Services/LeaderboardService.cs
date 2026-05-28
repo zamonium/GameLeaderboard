@@ -4,6 +4,7 @@ using GameLeaderboard.Infrastructure.DTOs.Leaderboard;
 using GameLeaderboard.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using GameLeaderboard.Infrastructure.Pagination;
 
 namespace GameLeaderboard.Infrastructure.Services;
 
@@ -42,68 +43,24 @@ public class LeaderboardService : ILeaderboardService
             .AsNoTracking()
             .AsQueryable();
 
-        int totalCount = await query.CountAsync(ct);
-
-        query = request.SortBy?.ToLower() switch
-        {
-            "amount" => request.Desc ? query.OrderByDescending(s => s.Amount) : query.OrderBy(s => s.Amount),
-            "createdat" => request.Desc ? query.OrderByDescending(s => s.CreatedAt) : query.OrderBy(s => s.CreatedAt),
-            "username" => request.Desc ? query.OrderByDescending(s => s.User!.Username) : query.OrderBy(s => s.User!.Username),
-            _ => query.OrderByDescending(s => s.Amount)
-        };
-
-        var scores = await query
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(s => new ScoreSummary(s.User!.Username, s.Amount, s.CreatedAt))
-            .ToListAsync(ct);
-
-        var pagedResult = new PagedResult<ScoreSummary>
-        {
-            Items = scores,
-            TotalCount = totalCount,
-            Page = request.Page,
-            PageSize = request.PageSize,
-            TotalPages = (int)Math.Ceiling(totalCount / (double)request.PageSize)
-        };
+        var pagedResult = await PageScoresAsync(query, request, ct);
 
         return GetScoresResult.Ok(pagedResult);
     }
 
-    public async Task<GetScoresResult> GetUserScoresAsync(string username, GetScoresRequest request, CancellationToken ct)
+    public async Task<GetScoresResult> GetUserScoresAsync(int userId, GetScoresRequest request, CancellationToken ct)
     {
         var query = dbContext.Scores
             .AsNoTracking()
-            .Where(s => s.User!.Username == username);
-        
-        int totalCount = await query.CountAsync(ct);
+            .Where(s => s.UserId == userId)
+            .AsQueryable();
 
-        query = request.SortBy?.ToLower() switch
-        {
-            "amount" => request.Desc ? query.OrderByDescending(s => s.Amount) : query.OrderBy(s => s.Amount),
-            "createdat" => request.Desc ? query.OrderByDescending(s => s.CreatedAt) : query.OrderBy(s => s.CreatedAt),
-            _ => query.OrderByDescending(s => s.Amount)
-        };
-
-        var scores = await query
-            .Skip((request.Page - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(s => new ScoreSummary(s.User!.Username, s.Amount, s.CreatedAt))
-            .ToListAsync(ct);
-
-        var pagedResult = new PagedResult<ScoreSummary>
-        {
-            Items = scores,
-            TotalCount = totalCount,
-            Page = request.Page,
-            PageSize = request.PageSize,
-            TotalPages = (int)Math.Ceiling(totalCount / (double)request.PageSize)
-        };
+        var pagedResult = await PageScoresAsync(query, request, ct);
 
         return GetScoresResult.Ok(pagedResult);
     }
 
-    public async Task<SubmitScoreResult> SubmitScore(int userId, SubmitScoreRequest request, CancellationToken ct)
+    public async Task<SubmitScoreResult> SubmitScoreAsync(int userId, SubmitScoreRequest request, CancellationToken ct)
     {
         if(userId <= 0)
         {
@@ -131,7 +88,7 @@ public class LeaderboardService : ILeaderboardService
         return SubmitScoreResult.Ok(scoreDto);
     }
 
-    public async Task<DeleteScoreResult> DeleteScore(int scoreId, int callerId, CancellationToken ct)
+    public async Task<DeleteScoreResult> DeleteScoreAsync(int scoreId, int callerId, CancellationToken ct)
     {
         var score = await dbContext.Scores.FindAsync(scoreId, ct);
         if(score is null)
@@ -144,5 +101,27 @@ public class LeaderboardService : ILeaderboardService
 
         logger.LogInformation("Score {ScoreId} deleted by {UserId}", score.Id, callerId);
         return DeleteScoreResult.Ok();
+    }
+
+    private Task<PagedResult<ScoreSummary>> PageScoresAsync(
+        IQueryable<Score> query, GetScoresRequest request, CancellationToken ct)
+    {
+        var ordered = ApplyOrdering(query, request);
+
+        return ordered
+            .Select(s => new ScoreSummary(s.User!.Username, s.Amount, s.CreatedAt))
+            .ToPagedResponseAsync(request.Page, request.PageSize, ct);
+    }
+
+    private static IOrderedQueryable<Score> ApplyOrdering(
+        IQueryable<Score> query, GetScoresRequest request)
+    {
+        return request.SortBy?.ToLowerInvariant() switch
+        {
+            "amount" => request.Desc ? query.OrderByDescending(s => s.Amount) : query.OrderBy(s => s.Amount),
+            "createdat" => request.Desc ? query.OrderByDescending(s => s.CreatedAt) : query.OrderBy(s => s.CreatedAt),
+            "username" => request.Desc ? query.OrderByDescending(s => s.User!.Username) : query.OrderBy(s => s.User!.Username),
+            _ => query.OrderByDescending(s => s.Amount)
+        };
     }
 }

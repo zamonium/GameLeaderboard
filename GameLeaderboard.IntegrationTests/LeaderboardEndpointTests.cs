@@ -28,8 +28,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     public async Task Submit_with_token_should_persist_and_return_201()
     {
         var register = await RegisterAndGetTokenAsync();
-        var token = register.AccessToken;
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        AuthorizeClient(register.AccessToken);
 
         var response = await Client.PostAsJsonAsync("api/Leaderboard/submit",
             new SubmitScoreRequest(100, DateTime.UtcNow));
@@ -44,7 +43,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     public async Task GetAllScores_should_return_submitted_scores_sorted_desc()
     {
         var register = await RegisterAndGetTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", register.AccessToken);
+        AuthorizeClient(register.AccessToken);
 
         await Client.PostAsJsonAsync("api/Leaderboard/submit",
             new SubmitScoreRequest(100, DateTime.UtcNow));
@@ -62,6 +61,37 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task GetMyScores_returns_paged_result()
+    {
+        var register = await RegisterAndGetTokenAsync();
+        AuthorizeClient(register.AccessToken);
+
+        for(int i = 1; i <= 3; ++i)
+        {
+            await Client.PostAsJsonAsync("api/Leaderboard/submit",
+                new SubmitScoreRequest(i * 100, DateTime.UtcNow));
+        }
+
+        var response = await Client.GetAsync("api/Leaderboard/my-scores?page=1&pageSize=10");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var result = await response.Content.ReadFromJsonAsync<PagedResult<ScoreSummary>>();
+        result!.Items.Should().HaveCount(3);
+        result.Items.Select(i => i.Amount).Should().ContainInOrder(300, 200, 100);
+        result.TotalCount.Should().Be(3);
+        result.Page.Should().Be(1);
+        result.PageSize.Should().Be(10);
+        result.HasNextPage.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetAllScores_with_invalid_pagination_returns_400()
+    {
+        var response = await Client.GetAsync("api/Leaderboard/scores?page=0&pageSize=999");
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task DeleteScore_without_token_should_return_401()
     {
         var result = await Client.DeleteAsync("api/Leaderboard/1");
@@ -72,7 +102,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     public async Task DeleteScore_as_regular_user_should_return_403()
     {
         var register = await RegisterAndGetTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", register.AccessToken);
+        AuthorizeClient(register.AccessToken);
 
         var result = await Client.DeleteAsync("api/Leaderboard/1");
         result.StatusCode.Should().Be(HttpStatusCode.Forbidden);

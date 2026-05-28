@@ -2,6 +2,7 @@ using GameLeaderboard.Domain.Entities;
 using GameLeaderboard.Infrastructure.Data;
 using GameLeaderboard.Infrastructure.DTOs;
 using GameLeaderboard.Infrastructure.DTOs.Admin;
+using GameLeaderboard.Infrastructure.Pagination;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -18,32 +19,17 @@ public class AdminService : IAdminService
         this.logger = logger;
     }
 
-    public async Task<PagedResult<AdminUserResponse>> GetUsersAsync(int page, int pageSize, CancellationToken ct)
+    public async Task<PagedResult<AdminUserResponse>> GetUsersAsync(PaginationRequest pagination, CancellationToken ct)
     {
-        var totalCount = await dbContext.Users.CountAsync(ct);
-
-        var users = await dbContext.Users
+        return await dbContext.Users
             .AsNoTracking()
             .OrderBy(u => u.Id)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
             .Select(u => new AdminUserResponse(
                 u.Id,
                 u.Email,
                 u.Username,
                 u.Role.ToString()))
-            .ToListAsync(ct);
-
-        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
-
-        return new PagedResult<AdminUserResponse>
-        {
-            Items = users,
-            Page = page,
-            PageSize = pageSize,
-            TotalPages = totalPages,
-            TotalCount = totalCount
-        };
+            .ToPagedResponseAsync(pagination.Page, pagination.PageSize, ct);
     }
 
     public async Task<AdminActionResult> ChangeUserRoleAsync(int userId, UserRole role, int callerUserId, CancellationToken ct)

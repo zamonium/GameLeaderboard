@@ -43,13 +43,13 @@ namespace GameLeaderboard.Api.Controllers
         [HttpGet("my-scores")]
         public async Task<IActionResult> GetUserScores([FromQuery] GetScoresRequest request, CancellationToken ct)
         {
-            var username = User.FindFirst(ClaimTypes.Name)?.Value;
-            if(username == null)
+            var userId = TryGetCurrentUserId();
+            if(userId == null)
             {
                 return Unauthorized();    
             }
 
-            var result = await leaderboardService.GetUserScoresAsync(username, request, ct);
+            var result = await leaderboardService.GetUserScoresAsync(userId.Value, request, ct);
             if (!result.Success)
             {
                 return BadRequest(result.Error);
@@ -67,7 +67,7 @@ namespace GameLeaderboard.Api.Controllers
                 return Unauthorized("User identity could not be resolved");
             }
 
-            var result = await leaderboardService.SubmitScore(userId.Value, request, ct);
+            var result = await leaderboardService.SubmitScoreAsync(userId.Value, request, ct);
             return CreatedAtAction(
                 GetScoreEndpointName, 
                 new {Id = result.Score!.Id}, 
@@ -85,7 +85,7 @@ namespace GameLeaderboard.Api.Controllers
                 return Unauthorized("User identity could not be resolved");
             }
 
-            var result = await leaderboardService.DeleteScore(id, callerId.Value, ct);
+            var result = await leaderboardService.DeleteScoreAsync(id, callerId.Value, ct);
             if (!result.Success)
             {
                 return NotFound(result.Error);
