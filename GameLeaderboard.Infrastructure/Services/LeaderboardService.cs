@@ -130,4 +130,19 @@ public class LeaderboardService : ILeaderboardService
 
         return SubmitScoreResult.Ok(scoreDto);
     }
+
+    public async Task<DeleteScoreResult> DeleteScore(int scoreId, int callerId, CancellationToken ct)
+    {
+        var score = await dbContext.Scores.FindAsync(scoreId, ct);
+        if(score is null)
+        {
+            return DeleteScoreResult.Fail("Score not found.");
+        }
+
+        dbContext.Scores.Remove(score);
+        await dbContext.SaveChangesAsync(ct);
+
+        logger.LogInformation("Score {ScoreId} deleted by {UserId}", score.Id, callerId);
+        return DeleteScoreResult.Ok();
+    }
 }

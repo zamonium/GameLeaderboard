@@ -8,5 +8,5 @@ public interface ILeaderboardService
     Task<GetScoresResult> GetAllScoresAsync(GetScoresRequest request, CancellationToken ct);
     Task<GetScoresResult> GetUserScoresAsync(string username, GetScoresRequest request, CancellationToken ct);
     Task<SubmitScoreResult> SubmitScore(int userId, SubmitScoreRequest request, CancellationToken ct);
-    //Task<DeleteScoreResult> DeleteScore(DeleteScoreRequest request, CancellationToken ct);
+    Task<DeleteScoreResult> DeleteScore(int scoreId, int callerId, CancellationToken ct);
 }
