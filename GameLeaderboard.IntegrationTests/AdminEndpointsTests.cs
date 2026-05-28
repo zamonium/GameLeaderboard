@@ -70,27 +70,6 @@ public class AdminEndpointsTests : IntegrationTestBase
 
     #region Helpers
 
-    private async Task<AuthResponse> RegisterAndPromoteToAdminAsync()
-    {
-        await RegisterAndGetTokenAsync(
-            username: "admin-test",
-            email: "admin-test@example.com",
-            password: "Password1"
-        );
-
-        using (var scope = Factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<GameLeaderboardContext>();
-            var user = await db.Users.FirstAsync(u => u.Email == "admin-test@example.com");
-            user.Role = Domain.Entities.UserRole.Admin;
-            await db.SaveChangesAsync();
-        }
-
-        var loginResponse = await Client.PostAsJsonAsync("api/Auth/login",
-            new LoginRequest("admin-test@example.com", "Password1"));
-        return (await loginResponse.Content.ReadFromJsonAsync<AuthResponse>())!;
-    }
-
     private async Task<int> GetUserIdByEmail(string email)
     {
         using var scope = Factory.Services.CreateScope();
