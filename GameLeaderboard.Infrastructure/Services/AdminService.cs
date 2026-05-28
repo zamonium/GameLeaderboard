@@ -25,8 +25,8 @@ public class AdminService : IAdminService
         var users = await dbContext.Users
             .AsNoTracking()
             .OrderBy(u => u.Id)
-            .Skip(page * pageSize)
-            .Take(page)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(u => new AdminUserResponse(
                 u.Id,
                 u.Email,
