@@ -36,7 +36,7 @@ Content-Type: application/json
 ###
 
 ### Submit a score (requires the access token)
-POST {{baseUrl}}/api/Leaderboard/submit
+POST {{baseUrl}}/api/Leaderboard/scores
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -47,13 +47,13 @@ Content-Type: application/json
 
 ###
 
-### Get scores for a user
-GET {{baseUrl}}/api/Leaderboard/score/2
+### Get score with id 2
+GET {{baseUrl}}/api/Leaderboard/scores/2
 
 ###
 
 ### Delete a score (requires the Admin role)
-DELETE {{baseUrl}}/api/Leaderboard/3
+DELETE {{baseUrl}}/api/Leaderboard/scores/3
 Authorization: Bearer {{accessToken}}
 
 ###
@@ -75,7 +75,7 @@ Authorization: Bearer {{accessToken}}
 
 ### 
 
-GET {{baseUrl}}}/api/Admin/users
+GET {{baseUrl}}/api/Admin/users
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
