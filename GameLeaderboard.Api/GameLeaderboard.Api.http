@@ -52,6 +52,12 @@ GET {{baseUrl}}/api/Leaderboard/score/2
 
 ###
 
+### Delete a score (requires the Admin role)
+DELETE {{baseUrl}}/api/Leaderboard/3
+Authorization: Bearer {{accessToken}}
+
+###
+
 ### Logout (revokes one refresh token)
 POST {{baseUrl}}/api/Auth/logout
 Authorization: Bearer {{accessToken}}
@@ -66,3 +72,19 @@ Content-Type: application/json
 ### Logout from all devices (revokes every refresh token for the user)
 POST {{baseUrl}}/api/Auth/logout-all
 Authorization: Bearer {{accessToken}}
+
+### 
+
+GET {{baseUrl}}}/api/Admin/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+###
+
+POST {{baseUrl}}/api/Admin/users/3/role
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+    "role": "User"
+}

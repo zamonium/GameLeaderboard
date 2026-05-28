@@ -213,4 +213,35 @@ public class LeaderboardServiceTests
         result.Success.Should().BeTrue();
         result.Data!.TotalCount.Should().Be(0);
     }
+
+    [Fact]
+    public async Task DeleteScore_should_remove_score_when_present()
+    {
+        await using var db = TestDbContextFactory.Create();
+
+        var user = new User {Email = "test@example.com", Username = "test", PasswordHash = "test-hash"};
+        db.Users.Add(user);
+        var score = new Score {Amount = 10, CreatedAt = DateTime.UtcNow, User = user};
+        db.Scores.Add(score);
+        await db.SaveChangesAsync();
+
+        var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
+
+        var result = await service.DeleteScore(score.Id, user.Id, CancellationToken.None);
+
+        result.Success.Should().BeTrue();
+        db.Scores.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DeleteScore_should_return_failure_when_score_is_missing()
+    {
+        await using var db = TestDbContextFactory.Create();
+        var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
+
+        var result = await service.DeleteScore(scoreId: 1, callerId: 1, CancellationToken.None);
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().Be("Score not found.");
+    }
 }

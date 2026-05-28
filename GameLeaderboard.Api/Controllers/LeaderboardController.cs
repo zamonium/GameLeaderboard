@@ -75,6 +75,25 @@ namespace GameLeaderboard.Api.Controllers
             );
         }
 
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteScore(int id, CancellationToken ct)
+        {
+            var callerId = TryGetCurrentUserId();
+            if(callerId is null)
+            {
+                return Unauthorized("User identity could not be resolved");
+            }
+
+            var result = await leaderboardService.DeleteScore(id, callerId.Value, ct);
+            if (!result.Success)
+            {
+                return NotFound(result.Error);
+            }
+
+            return NoContent();
+        }
+
         private int? TryGetCurrentUserId()
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier);

@@ -64,9 +64,7 @@ public class AuthEndpointsTests : IntegrationTestBase
     [Fact]
     public async Task Login_with_wrong_password_should_return_401()
     {
-        var register = await Client.PostAsJsonAsync("api/Auth/register",
-            new RegisterRequest("test", "test@example.com", "Password1"));
-        register.StatusCode.Should().Be(HttpStatusCode.Created);
+        var register = await RegisterAsync();
 
         var response = await Client.PostAsJsonAsync("api/Auth/login",
             new LoginRequest("test@example.com", "WrongPassword1"));
@@ -77,11 +75,7 @@ public class AuthEndpointsTests : IntegrationTestBase
     [Fact]
     public async Task Refresh_should_return_new_pair_and_invalidate_old_refresh_token()
     {
-        var register = await Client.PostAsJsonAsync("api/Auth/register",
-            new RegisterRequest("test", "test@example.com", "Password1"));
-        register.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var registerAuthResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+        var registerAuthResponse = await RegisterAndGetTokenAsync();
         var firstRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
             new RefreshRequest(registerAuthResponse!.RefreshToken));
         firstRefresh.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -106,11 +100,7 @@ public class AuthEndpointsTests : IntegrationTestBase
     [Fact]
     public async Task Logout_should_revoke_refresh_token()
     {
-        var register = await Client.PostAsJsonAsync("api/Auth/register",
-            new RegisterRequest("test", "test@example.com", "Password1"));
-        register.StatusCode.Should().Be(HttpStatusCode.Created);
-        
-        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+        var registerResponse = await RegisterAndGetTokenAsync();
         
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", registerResponse!.AccessToken);
 
@@ -136,11 +126,7 @@ public class AuthEndpointsTests : IntegrationTestBase
     [Fact]
     public async Task LogoutAll_should_revoke_all_user_refresh_tokens()
     {
-        var register = await Client.PostAsJsonAsync("api/Auth/register",
-            new RegisterRequest("test", "test@example.com", "Password1"));
-        register.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+        var registerResponse = await RegisterAndGetTokenAsync();
 
         var login = await Client.PostAsJsonAsync("api/Auth/login",
             new LoginRequest("test@example.com", "Password1"));
@@ -166,11 +152,7 @@ public class AuthEndpointsTests : IntegrationTestBase
     [Fact]
     public async Task Reuse_detection_should_revoke_whole_token_family()
     {
-        var register = await Client.PostAsJsonAsync("api/Auth/register",
-            new RegisterRequest("test", "test@example.com", "Password1"));
-        register.StatusCode.Should().Be(HttpStatusCode.Created);
-
-        var registerResponse = await register.Content.ReadFromJsonAsync<AuthResponse>();
+        var registerResponse = await RegisterAndGetTokenAsync();
 
         var firstRefresh = await Client.PostAsJsonAsync("api/Auth/refresh",
             new RefreshRequest(registerResponse!.RefreshToken));

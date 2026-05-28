@@ -1,6 +1,7 @@
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using GameLeaderboard.Api.Exceptions;
+using GameLeaderboard.Api.Extensions;
 using GameLeaderboard.Infrastructure.Data;
 using GameLeaderboard.Infrastructure.Validators.Auth;
 using Microsoft.AspNetCore.Mvc;
@@ -103,6 +104,11 @@ try
     if (!app.Environment.IsEnvironment("Testing"))
     {
         app.Services.MigrateDb();
+    }
+
+    if (app.Environment.IsDevelopment())
+    {
+        await app.SeedAdminAsync();
     }
 
     app.Run();

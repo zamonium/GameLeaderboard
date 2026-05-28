@@ -41,6 +41,22 @@ The token-issuing endpoints (`register`, `login`, `refresh`) return:
 
 If a revoked refresh token is reused, the whole token family for that login is revoked — the user has to log in again. See `GameLeaderboard.Api/GameLeaderboard.Api.http` for an example of the full flow.
 
+## Roles and authorization
+
+Two roles: `User` (default on registration) and `Admin` (assigned manually). The role is stored as a string column on `User`, included as a claim on the JWT access token, and read by `[Authorize(Roles = "Admin")]`. Role changes only take effect on the next token (re-login or refresh).
+
+### Becoming an admin
+
+In Development, the API seeds an admin on startup if `Admin:Email` and `Admin:Password` are set in User Secrets (see the [Development](#development) section for the full User Secrets example). If the user already exists, the seed just promotes them. In Production the seed is off — admin onboarding goes through a controlled process instead.
+
+To promote an existing user manually:
+
+```sql
+UPDATE Users SET Role = 'Admin' WHERE Email = 'someone@example.com';
+```
+
+Admin-only endpoints (`/api/Admin/users`, `/api/Admin/users/{id}/role`, and `DELETE /api/Leaderboard/{id}`) require an Admin token — no token returns 401, non-admin returns 403. Admins cannot change their own role: the service returns 400 to avoid locking out the last admin. See `GameLeaderboard.Api/GameLeaderboard.Api.http` for example calls.
+
 ## Project layout
 
 ```
@@ -111,14 +127,18 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
    }
    ```
 
-2. Put the JWT secret and connection string in User Secrets — don't commit them to `appsettings.*.json`. Example values:
+2. Put the JWT secret, connection string, and admin seed credentials in User Secrets — don't commit them to `appsettings.*.json`. Example values:
 
    ```json
    {
      "Jwt:Secret": "<at least 32 characters of random text>",
-     "ConnectionStrings:GameLeaderboard": "Server=(localdb)\\mssqllocaldb;Database=GameLeaderboard;Trusted_Connection=True;TrustServerCertificate=True;"
+     "ConnectionStrings:GameLeaderboard": "Server=(localdb)\\mssqllocaldb;Database=GameLeaderboard;Trusted_Connection=True;TrustServerCertificate=True;",
+     "Admin:Email": "admin@gameleaderboard.local",
+     "Admin:Password": "Admin1234"
    }
    ```
+
+   `Admin:Email` and `Admin:Password` are optional — if set, the API seeds an admin account on startup (see [Roles and authorization](#roles-and-authorization)).
 
 3. Apply migrations (the API also does this on startup, but you can do it manually):
 
