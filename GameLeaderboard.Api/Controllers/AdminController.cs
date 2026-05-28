@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using GameLeaderboard.Domain.Entities;
 using GameLeaderboard.Infrastructure.DTOs.Admin;
+using GameLeaderboard.Infrastructure.Pagination;
 using GameLeaderboard.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,14 +22,10 @@ public class AdminController : ControllerBase
 
     [HttpGet("users")]
     public async Task<IActionResult> GetUsers(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
+        [FromQuery] PaginationRequest pagination,
         CancellationToken ct = default)
     {
-        if(page < 1) page = 1;
-        if(pageSize < 1 || pageSize > 100) pageSize = 20;
-
-        var result = await adminService.GetUsersAsync(page, pageSize, ct);
+        var result = await adminService.GetUsersAsync(pagination, ct);
         return Ok(result);
     }
 

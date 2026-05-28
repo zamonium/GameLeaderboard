@@ -48,7 +48,7 @@ public class LeaderboardServiceTests
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
         var request = new SubmitScoreRequest(Amount: 100, CreatedAt: DateTime.UtcNow);
-        var result = await service.SubmitScore(userId: user.Id, request, CancellationToken.None);
+        var result = await service.SubmitScoreAsync(userId: user.Id, request, CancellationToken.None);
 
         result.Score.Should().NotBeNull();
         db.Scores.Should().ContainSingle(s => s.Amount == 100 && s.UserId == user.Id);
@@ -63,7 +63,7 @@ public class LeaderboardServiceTests
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
         var request = new SubmitScoreRequest(Amount: 100, CreatedAt: DateTime.UtcNow);
-        var act = () => service.SubmitScore(userId: userId, request, CancellationToken.None);
+        var act = () => service.SubmitScoreAsync(userId: userId, request, CancellationToken.None);
 
         await act.Should().ThrowAsync<ArgumentException>();
     }
@@ -163,7 +163,7 @@ public class LeaderboardServiceTests
 
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var result = await service.GetUserScoresAsync(user.Username, new GetScoresRequest(), CancellationToken.None);
+        var result = await service.GetUserScoresAsync(user.Id, new GetScoresRequest(), CancellationToken.None);
 
         result.Success.Should().BeTrue();
         result.Data!.Items.Select(i => i.Amount).Should().ContainInOrder(20, 10);
@@ -187,7 +187,7 @@ public class LeaderboardServiceTests
 
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var result = await service.GetUserScoresAsync(user.Username, new GetScoresRequest(), CancellationToken.None);
+        var result = await service.GetUserScoresAsync(user.Id, new GetScoresRequest(), CancellationToken.None);
 
         result.Success.Should().BeTrue();
         result.Data!.Items.Select(i => i.Amount).Should().ContainInOrder(20, 10);
@@ -208,7 +208,7 @@ public class LeaderboardServiceTests
 
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var result = await service.GetUserScoresAsync(user2.Username, new GetScoresRequest(), CancellationToken.None);
+        var result = await service.GetUserScoresAsync(user2.Id, new GetScoresRequest(), CancellationToken.None);
 
         result.Success.Should().BeTrue();
         result.Data!.TotalCount.Should().Be(0);
@@ -227,7 +227,7 @@ public class LeaderboardServiceTests
 
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var result = await service.DeleteScore(score.Id, user.Id, CancellationToken.None);
+        var result = await service.DeleteScoreAsync(score.Id, user.Id, CancellationToken.None);
 
         result.Success.Should().BeTrue();
         db.Scores.Should().BeEmpty();
@@ -239,7 +239,7 @@ public class LeaderboardServiceTests
         await using var db = TestDbContextFactory.Create();
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var result = await service.DeleteScore(scoreId: 1, callerId: 1, CancellationToken.None);
+        var result = await service.DeleteScoreAsync(scoreId: 1, callerId: 1, CancellationToken.None);
 
         result.Success.Should().BeFalse();
         result.Error.Should().Be("Score not found.");

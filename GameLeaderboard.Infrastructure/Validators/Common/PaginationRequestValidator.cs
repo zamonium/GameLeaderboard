@@ -3,9 +3,9 @@ using GameLeaderboard.Infrastructure.Pagination;
 
 namespace GameLeaderboard.Infrastructure.Validators.Common;
 
-public class PaginatorRequestValidator : AbstractValidator<PaginationRequest>
+public class PaginationRequestValidator : AbstractValidator<PaginationRequest>
 {
-    public PaginatorRequestValidator()
+    public PaginationRequestValidator()
     {
         RuleFor(x => x.Page)
             .GreaterThanOrEqualTo(1).WithMessage("Page must be at least 1.");
