@@ -105,7 +105,7 @@ try
 
     app.MapControllers();
 
-    if (!app.Environment.IsEnvironment("Testing"))
+    if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
     {
         app.Services.MigrateDb();
     }

@@ -123,9 +123,14 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
      },
      "RefreshToken": {
        "ExpiryDays": 7
+     },
+     "Database": {
+       "AutoMigrate": true
      }
    }
    ```
+
+   `Database:AutoMigrate` defaults to `false` in the base `appsettings.json`; the Development file overrides it to `true` so the schema is migrated automatically on startup for convenience.
 
 2. Put the JWT secret, connection string, and admin seed credentials in User Secrets — don't commit them to `appsettings.*.json`. Example values:
 
@@ -140,7 +145,7 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
 
    `Admin:Email` and `Admin:Password` are optional — if set, the API seeds an admin account on startup (see [Roles and authorization](#roles-and-authorization)).
 
-3. Apply migrations (the API also does this on startup, but you can do it manually):
+3. Apply migrations. In Development `Database:AutoMigrate` is `true`, so the API migrates on startup — but you can also run it manually:
 
    ```bash
    dotnet ef database update --project GameLeaderboard.Infrastructure --startup-project GameLeaderboard.Api
@@ -193,4 +198,8 @@ The matching `appsettings.{Environment}.json` file is loaded on top of the base 
    dotnet run --project GameLeaderboard.Api
    ```
 
-   Migrations are applied automatically on startup (`MigrateDb()` in `Program.cs`).
+   Startup migration is driven by the `Database:AutoMigrate` configuration flag, which defaults to `false` and is left unset in Production — so the app does **not** touch the schema on boot. Apply migrations as a deliberate deploy step instead:
+
+   ```bash
+   dotnet ef database update --project GameLeaderboard.Infrastructure --startup-project GameLeaderboard.Api
+   ```
