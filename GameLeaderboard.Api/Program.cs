@@ -27,6 +27,10 @@ try
     if (!builder.Environment.IsEnvironment("Testing"))
     {
         var connString = builder.Configuration.GetConnectionString("GameLeaderboard");
+        if (string.IsNullOrWhiteSpace(connString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:GameLeaderboard is not configured");
+        }
         builder.Services.AddInfrastructure(builder.Configuration,
             options => options.UseSqlServer(connString));
     }
@@ -89,7 +93,8 @@ try
         app.UseOpenApi();
         app.UseSwaggerUI();
     }
-    else
+    
+    if(!app.Environment.IsDevelopment())
     {
         app.UseHttpsRedirection();
     }
@@ -101,7 +106,7 @@ try
 
     app.MapControllers();
 
-    if (!app.Environment.IsEnvironment("Testing"))
+    if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
     {
         app.Services.MigrateDb();
     }

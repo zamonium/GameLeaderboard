@@ -99,8 +99,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-    "amount": 30,
-    "createdAt": "2026-04-24T14:18:23.573Z"
+    "amount": 30
 }
 
 ###

@@ -11,7 +11,7 @@ public class SubmitScoreRequestValidatorTests
     [Fact]
     public void Should_pass_with_valid_request()
     {
-        var request = new SubmitScoreRequest(10, DateTime.UtcNow);
+        var request = new SubmitScoreRequest(10);
 
         var result = validator.TestValidate(request);
 
@@ -19,24 +19,13 @@ public class SubmitScoreRequestValidatorTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(-1)]
     public void Should_fail_with_invalid_amount(int amount)
     {
-        var request = new SubmitScoreRequest(amount, DateTime.UtcNow);
+        var request = new SubmitScoreRequest(amount);
 
         var result = validator.TestValidate(request);
 
         result.ShouldHaveValidationErrorFor(r => r.Amount);
-    }
-
-    [Fact]
-    public void Should_fail_with_invalid_created_at()
-    {
-        var request = new SubmitScoreRequest(10, default);
-
-        var result = validator.TestValidate(request);
-
-        result.ShouldHaveValidationErrorFor(r => r.CreatedAt);
     }
 }

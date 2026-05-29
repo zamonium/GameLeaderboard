@@ -71,7 +71,7 @@ public class LeaderboardService : ILeaderboardService
         {
             UserId = userId,
             Amount = request.Amount,
-            CreatedAt = request.CreatedAt
+            CreatedAt = DateTime.UtcNow
         };
 
         dbContext.Scores.Add(score);
