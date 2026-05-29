@@ -93,7 +93,8 @@ try
         app.UseOpenApi();
         app.UseSwaggerUI();
     }
-    else
+    
+    if(!app.Environment.IsDevelopment())
     {
         app.UseHttpsRedirection();
     }
