@@ -27,6 +27,12 @@ public static class DataExtensions
     {
         var jwtSection = config.GetSection("Jwt");
         services.Configure<JwtSettings>(jwtSection);
+        var jwtSettings = jwtSection.Get<JwtSettings>()!;
+        if (string.IsNullOrWhiteSpace(jwtSettings.Secret))
+        {
+            throw new InvalidOperationException("Jwt:Secret is not configured");
+        }
+
         var refreshTokenSection = config.GetSection("RefreshToken");
         services.Configure<RefreshTokenSettings>(refreshTokenSection);
 
@@ -43,7 +49,6 @@ public static class DataExtensions
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
-                var jwtSettings = jwtSection.Get<JwtSettings>()!;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,

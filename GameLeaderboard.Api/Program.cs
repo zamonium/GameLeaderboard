@@ -27,6 +27,10 @@ try
     if (!builder.Environment.IsEnvironment("Testing"))
     {
         var connString = builder.Configuration.GetConnectionString("GameLeaderboard");
+        if (string.IsNullOrWhiteSpace(connString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:GameLeaderboard is not configured");
+        }
         builder.Services.AddInfrastructure(builder.Configuration,
             options => options.UseSqlServer(connString));
     }

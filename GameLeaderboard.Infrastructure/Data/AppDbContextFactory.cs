@@ -16,6 +16,10 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<GameLeaderboardCo
             .Build();
 
         var connectionString = config.GetConnectionString("GameLeaderboard");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("ConnectionStrings:GameLeaderboard is not configured");
+        }
 
         var options = new DbContextOptionsBuilder<GameLeaderboardContext>()
             .UseSqlServer(connectionString)
