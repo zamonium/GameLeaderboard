@@ -90,7 +90,7 @@ public class LeaderboardService : ILeaderboardService
 
     public async Task<DeleteScoreResult> DeleteScoreAsync(int scoreId, int callerId, CancellationToken ct)
     {
-        var score = await dbContext.Scores.FindAsync(scoreId, ct);
+        var score = await dbContext.Scores.FindAsync([scoreId], ct);
         if(score is null)
         {
             return DeleteScoreResult.Fail("Score not found.");

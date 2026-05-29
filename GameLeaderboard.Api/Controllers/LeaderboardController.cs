@@ -20,7 +20,7 @@ namespace GameLeaderboard.Api.Controllers
             this.leaderboardService = leaderboardService;
         }
 
-        [HttpGet("score/{id}", Name = GetScoreEndpointName)]
+        [HttpGet("scores/{id}", Name = GetScoreEndpointName)]
         [AllowAnonymous]
         public async Task<IActionResult> GetScore([FromRoute] int id, CancellationToken ct)
         {
@@ -40,7 +40,7 @@ namespace GameLeaderboard.Api.Controllers
             return Ok(result.Data);
         }
 
-        [HttpGet("my-scores")]
+        [HttpGet("scores/mine")]
         public async Task<IActionResult> GetUserScores([FromQuery] GetScoresRequest request, CancellationToken ct)
         {
             var userId = TryGetCurrentUserId();
@@ -58,7 +58,7 @@ namespace GameLeaderboard.Api.Controllers
             return Ok(result.Data);
         }
 
-        [HttpPost("submit")]
+        [HttpPost("scores")]
         public async Task<IActionResult> SubmitScore([FromBody] SubmitScoreRequest request, CancellationToken ct)
         {
             var userId = TryGetCurrentUserId();
@@ -75,7 +75,7 @@ namespace GameLeaderboard.Api.Controllers
             );
         }
 
-        [HttpDelete("{id}")]
+        [HttpDelete("scores/{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteScore(int id, CancellationToken ct)
         {

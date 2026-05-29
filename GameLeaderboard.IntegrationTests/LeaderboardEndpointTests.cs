@@ -18,7 +18,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     [Fact]
     public async Task Submit_without_token_should_return_401()
     {
-        var response = await Client.PostAsJsonAsync("/api/Leaderboard/submit",
+        var response = await Client.PostAsJsonAsync("/api/Leaderboard/scores",
             new SubmitScoreRequest(100, DateTime.UtcNow));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -30,7 +30,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
         var register = await RegisterAndGetTokenAsync();
         AuthorizeClient(register.AccessToken);
 
-        var response = await Client.PostAsJsonAsync("api/Leaderboard/submit",
+        var response = await Client.PostAsJsonAsync("api/Leaderboard/scores",
             new SubmitScoreRequest(100, DateTime.UtcNow));
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -45,11 +45,11 @@ public class LeaderboardEndpointTests : IntegrationTestBase
         var register = await RegisterAndGetTokenAsync();
         AuthorizeClient(register.AccessToken);
 
-        await Client.PostAsJsonAsync("api/Leaderboard/submit",
+        await Client.PostAsJsonAsync("api/Leaderboard/scores",
             new SubmitScoreRequest(100, DateTime.UtcNow));
-        await Client.PostAsJsonAsync("api/Leaderboard/submit",
+        await Client.PostAsJsonAsync("api/Leaderboard/scores",
             new SubmitScoreRequest(200, DateTime.UtcNow));
-        await Client.PostAsJsonAsync("api/Leaderboard/submit",
+        await Client.PostAsJsonAsync("api/Leaderboard/scores",
             new SubmitScoreRequest(300, DateTime.UtcNow));
 
         Client.DefaultRequestHeaders.Authorization = null;
@@ -68,11 +68,11 @@ public class LeaderboardEndpointTests : IntegrationTestBase
 
         for(int i = 1; i <= 3; ++i)
         {
-            await Client.PostAsJsonAsync("api/Leaderboard/submit",
+            await Client.PostAsJsonAsync("api/Leaderboard/scores",
                 new SubmitScoreRequest(i * 100, DateTime.UtcNow));
         }
 
-        var response = await Client.GetAsync("api/Leaderboard/my-scores?page=1&pageSize=10");
+        var response = await Client.GetAsync("api/Leaderboard/scores/mine?page=1&pageSize=10");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var result = await response.Content.ReadFromJsonAsync<PagedResult<ScoreSummary>>();
@@ -94,7 +94,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
     [Fact]
     public async Task DeleteScore_without_token_should_return_401()
     {
-        var result = await Client.DeleteAsync("api/Leaderboard/1");
+        var result = await Client.DeleteAsync("api/Leaderboard/scores/1");
         result.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -104,7 +104,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
         var register = await RegisterAndGetTokenAsync();
         AuthorizeClient(register.AccessToken);
 
-        var result = await Client.DeleteAsync("api/Leaderboard/1");
+        var result = await Client.DeleteAsync("api/Leaderboard/scores/1");
         result.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
@@ -125,7 +125,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
             scoreId = score.Id;
         }
 
-        var response = await Client.DeleteAsync($"api/Leaderboard/{scoreId}");
+        var response = await Client.DeleteAsync($"api/Leaderboard/scores/{scoreId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
         
@@ -136,7 +136,7 @@ public class LeaderboardEndpointTests : IntegrationTestBase
         var admin = await RegisterAndPromoteToAdminAsync();
         AuthorizeClient(admin.AccessToken);
 
-        var response = await Client.DeleteAsync("api/Leaderboard/1");
+        var response = await Client.DeleteAsync("api/Leaderboard/scores/1");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

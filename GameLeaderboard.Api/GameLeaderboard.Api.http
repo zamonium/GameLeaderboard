@@ -2,6 +2,10 @@
 @accessToken = REPLACE_ME
 @refreshToken = REPLACE_ME
 
+############################
+# Auth
+############################
+
 ### Register (auto-logs in, returns the token pair)
 POST {{baseUrl}}/api/Auth/register
 Content-Type: application/json
@@ -35,29 +39,6 @@ Content-Type: application/json
 
 ###
 
-### Submit a score (requires the access token)
-POST {{baseUrl}}/api/Leaderboard/submit
-Authorization: Bearer {{accessToken}}
-Content-Type: application/json
-
-{
-    "amount": 30,
-    "createdAt": "2026-04-24T14:18:23.573Z"
-}
-
-###
-
-### Get scores for a user
-GET {{baseUrl}}/api/Leaderboard/score/2
-
-###
-
-### Delete a score (requires the Admin role)
-DELETE {{baseUrl}}/api/Leaderboard/3
-Authorization: Bearer {{accessToken}}
-
-###
-
 ### Logout (revokes one refresh token)
 POST {{baseUrl}}/api/Auth/logout
 Authorization: Bearer {{accessToken}}
@@ -73,14 +54,72 @@ Content-Type: application/json
 POST {{baseUrl}}/api/Auth/logout-all
 Authorization: Bearer {{accessToken}}
 
-### 
+############################
+# Users
+############################
 
-GET {{baseUrl}}}/api/Admin/users
+### Get the current user's profile (requires the access token)
+GET {{baseUrl}}/api/Users/me
 Authorization: Bearer {{accessToken}}
-Content-Type: application/json
 
 ###
 
+### Update the current user's profile (requires the access token)
+PATCH {{baseUrl}}/api/Users/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+    "username": "newusername"
+}
+
+############################
+# Leaderboard
+############################
+
+### Get all scores (public, paginated + sortable)
+GET {{baseUrl}}/api/Leaderboard/scores?page=1&pageSize=10&desc=true&sortBy=amount
+
+###
+
+### Get the current user's scores (requires the access token, paginated + sortable)
+GET {{baseUrl}}/api/Leaderboard/scores/mine?page=1&pageSize=10&desc=true&sortBy=amount
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Get score with id 2 (public)
+GET {{baseUrl}}/api/Leaderboard/scores/2
+
+###
+
+### Submit a score (requires the access token)
+POST {{baseUrl}}/api/Leaderboard/scores
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+    "amount": 30,
+    "createdAt": "2026-04-24T14:18:23.573Z"
+}
+
+###
+
+### Delete a score (requires the Admin role)
+DELETE {{baseUrl}}/api/Leaderboard/scores/3
+Authorization: Bearer {{accessToken}}
+
+############################
+# Admin (requires the Admin role)
+############################
+
+### List users (paginated)
+GET {{baseUrl}}/api/Admin/users?page=1&pageSize=20
+Authorization: Bearer {{accessToken}}
+
+###
+
+### Change a user's role
 POST {{baseUrl}}/api/Admin/users/3/role
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
