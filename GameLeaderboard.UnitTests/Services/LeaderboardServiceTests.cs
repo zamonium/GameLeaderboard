@@ -47,7 +47,7 @@ public class LeaderboardServiceTests
 
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var request = new SubmitScoreRequest(Amount: 100, CreatedAt: DateTime.UtcNow);
+        var request = new SubmitScoreRequest(Amount: 100);
         var result = await service.SubmitScoreAsync(userId: user.Id, request, CancellationToken.None);
 
         result.Score.Should().NotBeNull();
@@ -62,7 +62,7 @@ public class LeaderboardServiceTests
         await using var db = TestDbContextFactory.Create();
         var service = new LeaderboardService(db, NullLogger<LeaderboardService>.Instance);
 
-        var request = new SubmitScoreRequest(Amount: 100, CreatedAt: DateTime.UtcNow);
+        var request = new SubmitScoreRequest(Amount: 100);
         var act = () => service.SubmitScoreAsync(userId: userId, request, CancellationToken.None);
 
         await act.Should().ThrowAsync<ArgumentException>();
