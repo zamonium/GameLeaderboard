@@ -34,4 +34,73 @@ public class UsersEndpointsTests : IntegrationTestBase
         var response = await Client.GetAsync("api/Users/me");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    public async Task PatchMe_update_username_successfully()
+    {
+        var user = await RegisterAndGetTokenAsync(username: "oldUsername");
+        AuthorizeClient(user.AccessToken);
+
+        var result = await Client.PatchAsJsonAsync("api/Users/me",
+            new UpdateUserRequest("newUsername"));
+        result.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var meResult = await Client.GetAsync("api/Users/me");
+        var meResponse = await meResult.Content.ReadFromJsonAsync<UserProfileResponse>();
+        meResponse!.Username.Should().Be("newUsername");
+    }
+
+    [Fact]
+    public async Task PatchMe_with_taken_username_returns_409()
+    {
+        var firstUser = await RegisterAndGetTokenAsync(
+            username: "first", email: "first@example.com", password: "Password1");
+        AuthorizeClient(firstUser.AccessToken);
+
+        var secondUser = await RegisterAndGetTokenAsync(
+            username: "second", email: "second@example.com", password: "Password2");
+
+        var result = await Client.PatchAsJsonAsync("api/Users/me",
+            new UpdateUserRequest("second"));
+
+        result.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task PatchMe_with_invalid_username_return_400()
+    {
+        var user = await RegisterAndGetTokenAsync(username: "validUsername");
+        AuthorizeClient(user.AccessToken);
+
+        var result = await Client.PatchAsJsonAsync("api/Users/me",
+            new UpdateUserRequest("ab"));
+
+        result.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task PatchMe_with_same_username_is_idempotent()
+    {
+        var user = await RegisterAndGetTokenAsync(username: "test");
+        AuthorizeClient(user.AccessToken);
+
+        var result = await Client.PatchAsJsonAsync("api/Users/me",
+            new UpdateUserRequest("test"));
+
+        result.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var meResult = await Client.GetAsync("api/Users/me");
+        var meResponse = await meResult.Content.ReadFromJsonAsync<UserProfileResponse>();
+        meResponse!.Username.Should().Be("test");
+    }
+
+    [Fact]
+    public async Task PatchMe_without_auth_return_401()
+    {
+        Client.DefaultRequestHeaders.Authorization = null;
+
+        var result = await Client.PatchAsJsonAsync("api/Users/me",
+            new UpdateUserRequest("newUsername"));
+        
+        result.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

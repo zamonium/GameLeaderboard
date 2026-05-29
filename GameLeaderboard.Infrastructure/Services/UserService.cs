@@ -8,9 +8,9 @@ namespace GameLeaderboard.Infrastructure.Services;
 public class UserService : IUserService
 {
     private readonly GameLeaderboardContext dbContext;
-    private readonly ILogger logger;
+    private readonly ILogger<UserService> logger;
 
-    public UserService(GameLeaderboardContext dbContext, ILogger logger)
+    public UserService(GameLeaderboardContext dbContext, ILogger<UserService> logger)
     {
         this.dbContext = dbContext;
         this.logger = logger;
@@ -35,5 +35,34 @@ public class UserService : IUserService
         }
 
         return UserProfileResult.Ok(user);
+    }
+
+    public async Task<UpdateUserResult> UpdateProfileAsync(int userId, UpdateUserRequest request, CancellationToken ct)
+    {
+        var user = await dbContext.Users.FindAsync([userId], ct);
+        if(user is null)
+        {
+            return UpdateUserResult.NotFound();
+        }
+
+        if(request.Username is not null && request.Username != user.Username)
+        {
+            var taken = await dbContext.Users
+                .AnyAsync(u => u.Username == request.Username && u.Id != userId, ct);
+
+            if (taken)
+            {
+                return UpdateUserResult.Conflict();
+            }
+
+            var oldUsername = user.Username;
+            user.Username = request.Username;
+            await dbContext.SaveChangesAsync(ct);
+
+            logger.LogInformation("Username updated for {UserId} ({OldUsername} -> {NewUsername})",
+                userId, oldUsername, user.Username);
+        }
+
+        return UpdateUserResult.Ok();
     }
 }
