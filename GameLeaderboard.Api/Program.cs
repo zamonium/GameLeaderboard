@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using GameLeaderboard.Api.Exceptions;
@@ -79,6 +80,22 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
     builder.Services.AddFluentValidationAutoValidation();
 
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+        options.AddPolicy("auth", httpContext => 
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                }
+            ));
+    });
+
     var app = builder.Build();
 
     app.UseSerilogRequestLogging(options =>
@@ -100,7 +117,7 @@ try
     }
 
     app.UseExceptionHandler();
-
+    app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
 
