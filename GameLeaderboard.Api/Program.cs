@@ -79,6 +79,11 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
     builder.Services.AddFluentValidationAutoValidation();
 
+    if (!builder.Environment.IsEnvironment("Testing"))
+    {
+        builder.Services.AddAppRateLimiting();
+    }
+
     var app = builder.Build();
 
     app.UseSerilogRequestLogging(options =>
@@ -100,13 +105,18 @@ try
     }
 
     app.UseExceptionHandler();
-
+    
     app.UseAuthentication();
     app.UseAuthorization();
 
+    if (!app.Environment.IsEnvironment("Testing"))
+    {
+        app.UseRateLimiter();
+    }
+
     app.MapControllers();
 
-    if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
+    if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
     {
         app.Services.MigrateDb();
     }
