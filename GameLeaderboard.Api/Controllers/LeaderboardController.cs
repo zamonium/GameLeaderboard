@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using GameLeaderboard.Api.Extensions;
 using GameLeaderboard.Infrastructure.DTOs.Leaderboard;
 using GameLeaderboard.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace GameLeaderboard.Api.Controllers
 {
@@ -59,6 +61,7 @@ namespace GameLeaderboard.Api.Controllers
         }
 
         [HttpPost("scores")]
+        [EnableRateLimiting(RateLimitingExtensions.SubmitScorePolicy)]
         public async Task<IActionResult> SubmitScore([FromBody] SubmitScoreRequest request, CancellationToken ct)
         {
             var userId = TryGetCurrentUserId();

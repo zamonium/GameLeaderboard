@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using GameLeaderboard.Api.Exceptions;
@@ -80,21 +79,10 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
     builder.Services.AddFluentValidationAutoValidation();
 
-    builder.Services.AddRateLimiter(options =>
+    if (!builder.Environment.IsEnvironment("Testing"))
     {
-        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-        options.AddPolicy("auth", httpContext => 
-            RateLimitPartition.GetFixedWindowLimiter(
-                partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                factory: _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = 5,
-                    Window = TimeSpan.FromMinutes(1),
-                    QueueLimit = 0
-                }
-            ));
-    });
+        builder.Services.AddAppRateLimiting();
+    }
 
     var app = builder.Build();
 
@@ -117,13 +105,18 @@ try
     }
 
     app.UseExceptionHandler();
-    app.UseRateLimiter();
+    
     app.UseAuthentication();
     app.UseAuthorization();
 
+    if (!app.Environment.IsEnvironment("Testing"))
+    {
+        app.UseRateLimiter();
+    }
+
     app.MapControllers();
 
-    if (builder.Configuration.GetValue<bool>("Database:AutoMigrate"))
+    if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
     {
         app.Services.MigrateDb();
     }
